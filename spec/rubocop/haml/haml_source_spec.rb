@@ -185,4 +185,24 @@ RSpec.describe RuboCop::Haml::HamlSource do
         = f
     HAML
   end
+
+  it 'reports syntax errors of Ruby in the template' do
+    expect(inspect_template("%p\n= foo(\n").map { |offense| offense.split.last }.uniq).to eq(['Lint/Syntax'])
+  end
+
+  it 'reports syntax errors of Haml and continues to inspect other templates' do
+    File.write("#{directory}/other.haml", "= \"a\"\n")
+    expect(
+      inspect_template(<<~HAML, 'other.haml')
+        %div
+            %p 日本語
+          = "b"
+      HAML
+    ).to contain_exactly('3:3 Lint/Syntax', '1:3 Style/StringLiterals')
+  end
+
+  it 'does not change templates with syntax errors of Haml' do
+    template = "%div\r\n    %p a\r\n  = \"b\"\r\n"
+    expect(autocorrect(template, '--disable-uncorrectable')).to eq(template)
+  end
 end

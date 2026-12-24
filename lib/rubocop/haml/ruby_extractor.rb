@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'hamli'
 require 'rubocop'
 
 module RuboCop
@@ -15,9 +16,18 @@ module RuboCop
           [
             {
               offset: 0,
-              processed_source: HamlSource.new(processed_source)
+              processed_source: haml_source(processed_source)
             }
           ]
+        end
+
+        private
+
+        # @return [RuboCop::ProcessedSource]
+        def haml_source(processed_source)
+          HamlSource.new(processed_source)
+        rescue ::Hamli::Errors::HamlSyntaxError => e
+          InvalidHamlSource.new(processed_source, e)
         end
       end
     end

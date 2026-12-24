@@ -23,6 +23,8 @@ module RuboCop
       end
 
       def todo_comment_insertable?(range)
+        return false if processed_source.is_a?(InvalidHamlSource)
+
         !processed_source.is_a?(HamlSource) || processed_source.correctable?(disable_offense(range))
       end
     end
