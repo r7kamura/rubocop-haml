@@ -84,6 +84,10 @@ RSpec.describe RuboCop::Haml::HamlSource do
     )
   end
 
+  it 'does not report variables used in HTML-style attributes' do
+    expect(inspect_template("- a = b\n%p(c=a)\n")).to be_empty
+  end
+
   it 'respects directives in Ruby comments' do
     expect(
       inspect_template(<<~HAML)
@@ -101,6 +105,52 @@ RSpec.describe RuboCop::Haml::HamlSource do
         '7:3 Style/StringLiterals'
       ]
     )
+  end
+
+  it 'respects directives in Haml comments' do
+    expect(
+      inspect_template(<<~HAML, '--only', 'Style/StringLiterals')
+        = "a"
+        -# rubocop:disable Style/StringLiterals
+        - if b
+          = "c"
+        -# rubocop:enable Style/StringLiterals
+        - else
+          = "d"
+          -# rubocop:disable Style/StringLiterals
+          = "e"
+          -# rubocop:enable Style/StringLiterals
+        = "f"
+      HAML
+    ).to eq(
+      [
+        '1:3 Style/StringLiterals',
+        '7:5 Style/StringLiterals',
+        '11:3 Style/StringLiterals'
+      ]
+    )
+  end
+
+  it 'does not respect text like directives' do
+    expect(
+      inspect_template(<<~HAML)
+        :plain
+          -# rubocop:disable Style/StringLiterals
+        / rubocop:disable Style/StringLiterals
+        -# See rubocop:disable Style/StringLiterals
+        = "a"
+      HAML
+    ).to eq(['5:3 Style/StringLiterals'])
+  end
+
+  it 'reports unnecessary directives in Haml comments without changing them' do
+    template = <<~HAML
+      -# rubocop:disable Style/StringLiterals
+      = a
+      -# rubocop:enable Style/StringLiterals
+    HAML
+    expect(inspect_template(template)).to include('1:2 Lint/RedundantCopDisableDirective')
+    expect(autocorrect(template)).to eq(template)
   end
 
   it 'respects directives after a block' do

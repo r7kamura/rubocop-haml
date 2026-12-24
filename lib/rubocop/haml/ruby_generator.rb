@@ -12,6 +12,7 @@ module RuboCop
         \bdo\s*(?:\|[^|]*\|)?\s*(?:\#.*)?\z
       /x
       BRANCH_REGEXP = /\A(?:else|elsif|ensure|in|rescue|when)\b/
+      DIRECTIVE_REGEXP = /\A\s*rubocop:/
       PIPE_REGEXP = /(?<=[ \t])\|(?=[ \t]*$)/
 
       # @return [Array<Array(Integer, Integer)>] Positions of Ruby in the template.
@@ -34,6 +35,7 @@ module RuboCop
       )
         @template = template
         @chunks = []
+        @directives = []
         @insertions = []
         @pipes = []
         @unsafe_comments = []
@@ -73,6 +75,7 @@ module RuboCop
         result = @template.gsub(/[^\n]/, ' ')
         @chunks.each { |begin_, end_| result[begin_...end_] = @template[begin_...end_] }
         @pipes.each { |position| result[position] = ' ' }
+        @directives.each { |begin_, text| result[begin_, text.length + 1] = "##{text}" }
         result
       end
 
@@ -174,9 +177,15 @@ module RuboCop
         end
       end
 
+      def walk_comment(node)
+        @directives << [node[2] - 1, node[4]] if node[4].match?(DIRECTIVE_REGEXP)
+      end
+
       def walk_multi(nodes)
         block_index = nil
         nodes.each do |node|
+          next walk_comment(node) if node[0..1] == %i[hamli comment]
+
           script = script_in(node)
           branch = script && script[1] == :control && script[3].match?(BRANCH_REGEXP)
           if block_index && node[0] != :newline && !branch

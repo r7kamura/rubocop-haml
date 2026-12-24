@@ -56,6 +56,32 @@ Run `bundle exec rubocop -a app/views/posts/index.html.haml` to correct both off
   = link_to post.title, post, class: 'title'
 ```
 
+### Disabling cops
+
+Write RuboCop directives in Haml comments (`-# ...`), or in Ruby comments at the end of a line.
+
+At the end of a line:
+
+```haml
+= link_to "Home", root_path # rubocop:disable Style/StringLiterals
+```
+
+For the next statement (RuboCop 1.90 or later):
+
+```haml
+-# rubocop:disable-next Style/StringLiterals
+= link_to "Home", root_path
+```
+
+For a range of lines:
+
+```haml
+-# rubocop:disable Style/StringLiterals
+= link_to "Home", root_path
+= link_to "About", about_path
+-# rubocop:enable Style/StringLiterals
+```
+
 ## Related projects
 
 - [rubocop-erb](https://github.com/r7kamura/rubocop-erb)
