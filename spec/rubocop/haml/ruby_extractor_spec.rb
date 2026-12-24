@@ -9,7 +9,7 @@ RSpec.describe RuboCop::Haml::RubyExtractor do
     let(:processed_source) do
       RuboCop::ProcessedSource.new(
         source,
-        3.1,
+        3.3,
         file_path
       )
     end
@@ -18,51 +18,29 @@ RSpec.describe RuboCop::Haml::RubyExtractor do
       'dummy.haml'
     end
 
-    context 'with a hash literal in an interpolation' do
-      let(:source) do
-        "%p \#{{a: 1}}"
-      end
+    let(:source) do
+      <<~HAML
+        a
+        = b
+      HAML
+    end
 
-      it 'extracts the hash including both braces at its original offset' do
-        result = subject.first
-        expect(result[:processed_source].raw_source).to eq('{a: 1}')
-        expect(result[:offset]).to eq(5)
+    shared_examples 'generates' do |expected|
+      it 'generates a valid Ruby program at the same position' do
+        expect(subject.length).to eq(1)
+        expect(subject[0][:offset]).to eq(0)
+        expect(subject[0][:processed_source].file_path).to eq(file_path)
+        expect(subject[0][:processed_source].raw_source.gsub(/ +$/, '')).to eq(expected.gsub(/^ {6}/, ''))
+        expect(subject[0][:processed_source]).to be_valid_syntax
       end
     end
 
-    context 'with CRLF line endings' do
-      let(:source) do
-        "= foo\r\n= a+1\r\n"
+    context 'with other file' do
+      let(:file_path) do
+        'dummy.rb'
       end
 
-      it 'reports offsets relative to the normalized source buffer' do
-        result = subject.last
-        expect(result[:offset]).to eq(8)
-        expect(result[:processed_source].raw_source).to eq('a+1')
-      end
-    end
-
-    context 'with valid condition' do
-      let(:source) do
-        <<~HAML
-          a
-          = b
-          - array.each do |element|
-            = element
-        HAML
-      end
-
-      it 'returns Ruby codes with offset' do
-        result = subject
-        expect(result.length).to eq(3)
-        expect(result[0][:processed_source].raw_source).to eq('b')
-        expect(result[0][:offset]).to eq(4)
-        expect(result[0][:processed_source].file_path).to eq(file_path)
-        expect(result[1][:processed_source].raw_source).to eq('array.each')
-        expect(result[1][:offset]).to eq(8)
-        expect(result[2][:processed_source].raw_source).to eq('element')
-        expect(result[2][:offset]).to eq(36)
-      end
+      it { is_expected.to be_nil }
     end
 
     context 'with an explicit parser engine' do
@@ -75,51 +53,182 @@ RSpec.describe RuboCop::Haml::RubyExtractor do
       end
     end
 
-    context 'with trailing code comments after do block' do
+    context 'with output' do
+      it_behaves_like 'generates', <<-RUBY
+
+        b;
+      RUBY
+    end
+
+    context 'with block' do
       let(:source) do
         <<~HAML
-          - array.each do |element| # code comment
+          - array.each do |element| # comment
             = element
+          %p
         HAML
       end
 
-      it 'returns Ruby codes with offset' do
-        result = subject
-        expect(result.length).to eq(2)
-        expect(result[0][:processed_source].raw_source).to eq('array.each')
-        expect(result[0][:offset]).to eq(2)
-        expect(result[1][:processed_source].raw_source).to eq('element')
-        expect(result[1][:offset]).to eq(45)
-      end
+      it_behaves_like 'generates', <<-RUBY
+        array.each do |element| # comment
+          element; end
+
+      RUBY
     end
 
-    context 'with `foo(bar)do`' do
+    context 'with block of tag' do
       let(:source) do
         <<~HAML
-          - foo(bar)do
+          %p= foo do
+            = b
+          = c
         HAML
       end
 
-      it 'returns `foo(bar)` part' do
-        result = subject
-        expect(result.length).to eq(1)
-        expect(result[0][:processed_source].raw_source).to eq('foo(bar)')
-      end
+      it_behaves_like 'generates', <<-RUBY
+          foo do;
+          b; end
+        c;
+      RUBY
     end
 
-    context 'with `else`' do
+    context 'with `if`, `elsif` and `else`' do
       let(:source) do
         <<~HAML
+          - if a
+            %p b
+          - elsif c
+            = d
           - else
+            = e # comment
+          = f
         HAML
       end
 
-      it 'returns Ruby codes with offset' do
-        result = subject
-        expect(result.length).to eq(1)
-        expect(result[0][:processed_source].raw_source).to eq('')
-        expect(result[0][:offset]).to eq(6)
+      it_behaves_like 'generates', <<-RUBY
+        if a;
+
+        elsif c;
+          d;
+        else;
+          e # comment
       end
+        f;
+      RUBY
+    end
+
+    context 'with nested `when`' do
+      let(:source) do
+        <<~HAML
+          - case a
+            - when b, c
+              d
+            - when e then f
+          = g
+        HAML
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        case a;
+          when b, c;
+
+          when e then f; end
+        g;
+      RUBY
+    end
+
+    context 'with output of `if`' do
+      let(:source) do
+        <<~HAML
+          = if a
+            - b
+          - else
+            - c
+        HAML
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        if a;
+          b;
+        else;
+          c; end
+      RUBY
+    end
+
+    context 'with attributes and interpolations' do
+      let(:source) do
+        <<~HAML
+          %a[b]{ c: yield }(e="\#{f}")= g
+          あ \#{h} \#{{ i: 1 }}
+        HAML
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        [b]; { c: yield };     f;    g;
+          h;   { i: 1 };
+      RUBY
+    end
+
+    context 'with attributes by method call' do
+      let(:source) do
+        <<~HAML
+          %p{ foo(1), a: b, **c }
+        HAML
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+          foo(1);    b;   c;
+      RUBY
+    end
+
+    context 'with pipe multi-line' do
+      let(:source) do
+        <<~HAML
+          = foo + |
+            bar |
+          = baz
+        HAML
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        foo +
+        bar  ;
+        baz;
+      RUBY
+    end
+
+    context 'with `:ruby` filter' do
+      let(:source) do
+        <<~HAML
+          :ruby
+            if a
+              b
+            end
+          = c
+        HAML
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+
+        if a
+          b
+        end;
+        c;
+      RUBY
+    end
+
+    context 'with omitted hash value at the end of a line' do
+      let(:source) do
+        <<~HAML
+          = render a, b:
+          = c
+        HAML
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        render a, b:;
+        c;
+      RUBY
     end
   end
 end

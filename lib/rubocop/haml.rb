@@ -2,11 +2,14 @@
 
 module RuboCop
   module Haml
-    autoload :RubyClip, 'rubocop/haml/ruby_clip'
-    autoload :RubyClipper, 'rubocop/haml/ruby_clipper'
+    autoload :HamlSource, 'rubocop/haml/haml_source'
     autoload :RubyExtractor, 'rubocop/haml/ruby_extractor'
+    autoload :RubyGenerator, 'rubocop/haml/ruby_generator'
+    autoload :SourceMap, 'rubocop/haml/source_map'
   end
 end
 
+require_relative 'haml/cop'
+require_relative 'haml/corrector'
 require_relative 'haml/plugin'
 require_relative 'haml/version'

@@ -1,0 +1,188 @@
+# frozen_string_literal: true
+
+require 'open3'
+require 'tmpdir'
+
+RSpec.describe RuboCop::Haml::HamlSource do
+  let(:directory) do
+    Dir.mktmpdir
+  end
+
+  before do
+    File.write("#{directory}/.rubocop.yml", <<~YAML)
+      plugins:
+        - rubocop-haml
+      AllCops:
+        NewCops: enable
+        SuggestExtensions: false
+        TargetRubyVersion: 3.3
+    YAML
+  end
+
+  after do
+    FileUtils.remove_entry(directory)
+  end
+
+  def autocorrect(
+    template,
+    *
+  )
+    inspect_template(template, '-A', *)
+    File.binread("#{directory}/dummy.haml").force_encoding(Encoding::UTF_8)
+  end
+
+  # @return [Array<String>] Lines, columns and names of offenses.
+  def inspect_template(
+    template,
+    *options
+  )
+    File.binwrite("#{directory}/dummy.haml", template)
+    output, = Open3.capture2e(
+      'rubocop',
+      '--cache',
+      'false',
+      '--format',
+      'emacs',
+      *options,
+      'dummy.haml',
+      chdir: directory
+    )
+    output.scan(%r{haml:(\d+:\d+): \w: (?:\[[\w ]+\] )?([\w/]+):}).map { |values| values.join(' ') }
+  end
+
+  it 'reports offenses at their positions in the template' do
+    expect(
+      inspect_template(<<~HAML)
+        - if a
+          %p= "日本語"
+        - else
+          = foo(:b => 1)
+        = "c"
+      HAML
+    ).to eq(
+      [
+        '2:7 Style/StringLiterals',
+        '4:9 Style/HashSyntax',
+        '5:3 Style/StringLiterals'
+      ]
+    )
+  end
+
+  it 'reports offenses about the relation of codes' do
+    expect(
+      inspect_template(<<~HAML)
+        - used = 1
+        - unused = 2
+        - if !a
+          = used
+      HAML
+    ).to eq(
+      [
+        '2:3 Lint/UselessAssignment',
+        '3:3 Style/NegatedIf'
+      ]
+    )
+  end
+
+  it 'respects directives in Ruby comments' do
+    expect(
+      inspect_template(<<~HAML)
+        = "a" # rubocop:disable Style/StringLiterals
+        = "b"
+        - # rubocop:disable Style/StringLiterals
+        = "c"
+        = "d"
+        - # rubocop:enable Style/StringLiterals
+        = "e"
+      HAML
+    ).to eq(
+      [
+        '2:3 Style/StringLiterals',
+        '7:3 Style/StringLiterals'
+      ]
+    )
+  end
+
+  it 'respects directives after a block' do
+    expect(
+      inspect_template(<<~HAML)
+        - foo("a").each do |b| # rubocop:disable Style/StringLiterals
+          = b
+      HAML
+    ).to be_empty
+  end
+
+  it 'autocorrects the template' do
+    expect(
+      autocorrect(<<~HAML)
+        - if !a
+          %p{ class: foo(:b=>1) }(data="\#{"c"}")= "日本語"
+        - array.each do |element|
+          = render "d", element:
+        :ruby
+          e = "e"
+          puts(e)
+      HAML
+    ).to eq(<<~HAML)
+      - unless a
+        %p{ class: foo(b: 1) }(data="\#{'c'}")= '日本語'
+      - array.each do |element|
+        = render 'd', element:
+      :ruby
+        e = 'e'
+        puts(e)
+    HAML
+  end
+
+  it 'accepts corrections by Symbol' do
+    processed_source = described_class.new(RuboCop::ProcessedSource.new("= foo\n", 3.3, 'dummy.haml'))
+    corrector = RuboCop::Cop::Corrector.new(processed_source)
+    corrector.replace(processed_source.ast, :bar)
+    expect(corrector).not_to be_empty
+  end
+
+  it 'understands the type of variables on autocorrection' do
+    expect(
+      autocorrect(<<~HAML)
+        - count = 3
+        = count -1
+      HAML
+    ).to eq(<<~HAML)
+      - count = 3
+      = count - 1
+    HAML
+  end
+
+  it 'autocorrects the template with CRLF' do
+    expect(autocorrect("- if a\r\n  = \"b\"\r\n")).to eq("- if a\n  = 'b'\n")
+  end
+
+  it 'does not apply corrections which break the template' do
+    template = <<~HAML
+      - if !a.nil?
+        = b
+      - else
+        = c
+    HAML
+    expect(inspect_template(template)).to eq(['1:3 Style/NegatedIfElseCondition'])
+    expect(autocorrect(template)).to eq(template)
+  end
+
+  it 'adds todo comments only where they do not break the rendering' do
+    expect(
+      autocorrect(<<~HAML, '--disable-uncorrectable')
+        - eval(a)
+        = eval(b)
+        %p{ class: eval(c) } d \#{eval(d)}
+        - eval(e) do
+          = f
+      HAML
+    ).to eq(<<~HAML)
+      - eval(a) # rubocop:todo Security/Eval
+      = eval(b) # rubocop:todo Security/Eval
+      %p{ class: eval(c) } d \#{eval(d)}
+      - eval(e) do # rubocop:todo Security/Eval
+        = f
+    HAML
+  end
+end

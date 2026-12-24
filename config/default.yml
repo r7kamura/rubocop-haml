@@ -19,7 +19,19 @@ Layout/BlockAlignment:
   Exclude:
     - '**/*.haml'
 
+Layout/CaseIndentation:
+  Exclude:
+    - '**/*.haml'
+
 Layout/ClosingParenthesisIndentation:
+  Exclude:
+    - '**/*.haml'
+
+Layout/CommentIndentation:
+  Exclude:
+    - '**/*.haml'
+
+Layout/ElseAlignment:
   Exclude:
     - '**/*.haml'
 
@@ -27,7 +39,23 @@ Layout/EmptyLineAfterGuardClause:
   Exclude:
     - '**/*.haml'
 
+Layout/EmptyLines:
+  Exclude:
+    - '**/*.haml'
+
+Layout/EmptyLinesAroundAttributeAccessor:
+  Exclude:
+    - '**/*.haml'
+
+Layout/EmptyLinesAroundBlockBody:
+  Exclude:
+    - '**/*.haml'
+
 Layout/EndAlignment:
+  Exclude:
+    - '**/*.haml'
+
+Layout/ExtraSpacing:
   Exclude:
     - '**/*.haml'
 
@@ -71,6 +99,14 @@ Layout/IndentationWidth:
   Exclude:
     - '**/*.haml'
 
+Layout/InitialIndentation:
+  Exclude:
+    - '**/*.haml'
+
+Layout/LeadingEmptyLines:
+  Exclude:
+    - '**/*.haml'
+
 Layout/LineEndStringConcatenationIndentation:
   Exclude:
     - '**/*.haml'
@@ -84,6 +120,10 @@ Layout/MultilineArrayBraceLayout:
     - '**/*.haml'
 
 Layout/MultilineAssignmentLayout:
+  Exclude:
+    - '**/*.haml'
+
+Layout/MultilineBlockLayout:
   Exclude:
     - '**/*.haml'
 
@@ -111,6 +151,18 @@ Layout/ParameterAlignment:
   Exclude:
     - '**/*.haml'
 
+Layout/RescueEnsureAlignment:
+  Exclude:
+    - '**/*.haml'
+
+Layout/SpaceAfterSemicolon:
+  Exclude:
+    - '**/*.haml'
+
+Layout/SpaceBeforeSemicolon:
+  Exclude:
+    - '**/*.haml'
+
 Layout/TrailingEmptyLines:
   Exclude:
     - '**/*.haml'
@@ -119,15 +171,43 @@ Layout/TrailingWhitespace:
   Exclude:
     - '**/*.haml'
 
+Lint/DuplicateBranch:
+  Exclude:
+    - '**/*.haml'
+
+Lint/DuplicateMethods:
+  Exclude:
+    - '**/*.haml'
+
+Lint/EmptyBlock:
+  Exclude:
+    - '**/*.haml'
+
+Lint/EmptyConditionalBody:
+  Exclude:
+    - '**/*.haml'
+
+Lint/EmptyEnsure:
+  Exclude:
+    - '**/*.haml'
+
 Lint/EmptyFile:
   Exclude:
     - '**/*.haml'
 
-Lint/Syntax:
+Lint/EmptyInPattern:
   Exclude:
     - '**/*.haml'
 
-Lint/UselessAssignment:
+Lint/EmptyWhen:
+  Exclude:
+    - '**/*.haml'
+
+Lint/SuppressedException:
+  Exclude:
+    - '**/*.haml'
+
+Lint/Syntax:
   Exclude:
     - '**/*.haml'
 
@@ -147,6 +227,26 @@ Naming/FileName:
   Exclude:
     - '**/*.haml'
 
+Rails/Presence:
+  Exclude:
+    - '**/*.haml'
+
+Style/BlockDelimiters:
+  Exclude:
+    - '**/*.haml'
+
+Style/CombinableLoops:
+  Exclude:
+    - '**/*.haml'
+
+Style/ConditionalAssignment:
+  Exclude:
+    - '**/*.haml'
+
+Style/EmptyElse:
+  Exclude:
+    - '**/*.haml'
+
 Style/FrozenStringLiteralComment:
   Exclude:
     - '**/*.haml'
@@ -155,7 +255,15 @@ Style/IdenticalConditionalBranches:
   Exclude:
     - '**/*.haml'
 
+Style/IfInsideElse:
+  Exclude:
+    - '**/*.haml'
+
 Style/IfUnlessModifier:
+  Exclude:
+    - '**/*.haml'
+
+Style/IfWithSemicolon:
   Exclude:
     - '**/*.haml'
 
@@ -171,7 +279,19 @@ Style/Next:
   Exclude:
     - '**/*.haml'
 
+Style/OneLineConditional:
+  Exclude:
+    - '**/*.haml'
+
 Style/ParallelAssignment:
+  Exclude:
+    - '**/*.haml'
+
+Style/RedundantCondition:
+  Exclude:
+    - '**/*.haml'
+
+Style/RedundantParentheses:
   Exclude:
     - '**/*.haml'
 
@@ -179,7 +299,23 @@ Style/RescueModifier:
   Exclude:
     - '**/*.haml'
 
+Style/SafeNavigation:
+  Exclude:
+    - '**/*.haml'
+
 Style/Semicolon:
+  Exclude:
+    - '**/*.haml'
+
+Style/SingleLineDoEndBlock:
+  Exclude:
+    - '**/*.haml'
+
+Style/SoleNestedConditional:
+  Exclude:
+    - '**/*.haml'
+
+Style/SymbolProc:
   Exclude:
     - '**/*.haml'
 
