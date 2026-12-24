@@ -1,6 +1,6 @@
 # rubocop-haml
 
-[RuboCop](https://github.com/rubocop/rubocop) plugin for [Haml](https://github.com/haml/haml) templates.
+A [RuboCop](https://github.com/rubocop/rubocop) plugin for linting and autocorrecting Ruby code embedded in [Haml](https://github.com/haml/haml) templates.
 
 ## Installation
 
@@ -25,7 +25,7 @@ plugins:
   - rubocop-haml
 ```
 
-RuboCop now inspects Ruby code embedded in Haml templates. For example, consider this Rails view in `app/views/posts/index.html.haml`:
+RuboCop now inspects Ruby code embedded in Haml templates. Here is a Rails view in `app/views/posts/index.html.haml`.
 
 ```haml
 - @posts.each do |post|
@@ -49,7 +49,7 @@ app/views/posts/index.html.haml:2:41: C: [Correctable] Style/StringLiterals: Pre
 1 file inspected, 2 offenses detected, 2 offenses autocorrectable
 ```
 
-Run `bundle exec rubocop -a app/views/posts/index.html.haml` to correct both offenses. The result is
+Run `bundle exec rubocop -a app/views/posts/index.html.haml` to correct both offenses.
 
 ```haml
 - @posts.each do |post|
