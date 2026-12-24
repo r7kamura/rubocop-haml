@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    rubocop-haml (0.4.1)
+    rubocop-haml (0.5.0)
       hamli (~> 0.8)
       lint_roller (>= 1.1)
       rubocop (>= 1.72.1)
