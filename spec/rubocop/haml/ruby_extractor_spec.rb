@@ -18,6 +18,18 @@ RSpec.describe RuboCop::Haml::RubyExtractor do
       'dummy.haml'
     end
 
+    context 'with CRLF line endings' do
+      let(:source) do
+        "= foo\r\n= a+1\r\n"
+      end
+
+      it 'reports offsets relative to the normalized source buffer' do
+        result = subject.last
+        expect(result[:offset]).to eq(8)
+        expect(result[:processed_source].raw_source).to eq('a+1')
+      end
+    end
+
     context 'with valid condition' do
       let(:source) do
         <<~HAML

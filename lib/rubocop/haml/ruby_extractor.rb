@@ -81,7 +81,8 @@ module RuboCop
 
       # @return [String]
       def template_source
-        @processed_source.raw_source
+        # RuboCop applies corrections to this buffer, where CRLF counts as one character.
+        @processed_source.buffer.source
       end
     end
   end
