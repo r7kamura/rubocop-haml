@@ -8,7 +8,7 @@ Gem::Specification.new do |spec|
   spec.authors = ['Ryo Nakamura']
   spec.email = ['r7kamura@gmail.com']
 
-  spec.summary = 'RuboCop plugin for Haml template.'
+  spec.summary = 'A RuboCop plugin for linting and autocorrecting Ruby code embedded in Haml templates.'
   spec.homepage = 'https://github.com/r7kamura/rubocop-haml'
   spec.license = 'MIT'
   spec.required_ruby_version = '>= 3.3'
