@@ -207,10 +207,6 @@ Lint/SuppressedException:
   Exclude:
     - '**/*.haml'
 
-Lint/Syntax:
-  Exclude:
-    - '**/*.haml'
-
 Lint/Void:
   Exclude:
     - '**/*.haml'
