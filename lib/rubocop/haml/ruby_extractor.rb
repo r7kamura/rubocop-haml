@@ -30,7 +30,8 @@ module RuboCop
           processed_source = ::RuboCop::ProcessedSource.new(
             clip[:code],
             @processed_source.ruby_version,
-            file_path
+            file_path,
+            parser_engine: @processed_source.parser_engine
           )
           processed_source.config = @processed_source.config
           processed_source.registry = @processed_source.registry
