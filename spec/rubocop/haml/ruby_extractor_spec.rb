@@ -41,6 +41,16 @@ RSpec.describe RuboCop::Haml::RubyExtractor do
       end
     end
 
+    context 'with an explicit parser engine' do
+      let(:processed_source) do
+        RuboCop::ProcessedSource.new('= foo', 3.3, file_path, parser_engine: :parser_whitequark)
+      end
+
+      it 'uses the same parser engine for the extracted Ruby' do
+        expect(subject.first[:processed_source].parser_engine).to eq(:parser_whitequark)
+      end
+    end
+
     context 'with trailing code comments after do block' do
       let(:source) do
         <<~HAML
