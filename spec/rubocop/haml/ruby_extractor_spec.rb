@@ -18,6 +18,18 @@ RSpec.describe RuboCop::Haml::RubyExtractor do
       'dummy.haml'
     end
 
+    context 'with a hash literal in an interpolation' do
+      let(:source) do
+        "%p \#{{a: 1}}"
+      end
+
+      it 'extracts the hash including both braces at its original offset' do
+        result = subject.first
+        expect(result[:processed_source].raw_source).to eq('{a: 1}')
+        expect(result[:offset]).to eq(5)
+      end
+    end
+
     context 'with CRLF line endings' do
       let(:source) do
         "= foo\r\n= a+1\r\n"
