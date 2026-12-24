@@ -1,6 +1,6 @@
 # rubocop-haml
 
-[RuboCop](https://github.com/rubocop/rubocop) plugin for [Haml](https://github.com/haml/haml) template.
+[RuboCop](https://github.com/rubocop/rubocop) plugin for [Haml](https://github.com/haml/haml) templates.
 
 ## Installation
 
@@ -18,37 +18,45 @@ gem install rubocop-haml
 
 ## Usage
 
-Require `rubocop-haml` in your RuboCop config.
+Add `rubocop-haml` to `plugins` in your `.rubocop.yml`.
 
 ```yaml
-# .rubocop.yml
 plugins:
   - rubocop-haml
 ```
 
-Now you can use RuboCop also for Haml templates.
+RuboCop now inspects Ruby code embedded in Haml templates. For example, consider this Rails view in `app/views/posts/index.html.haml`:
 
+```haml
+- @posts.each do |post|
+  = link_to post.title, post, :class => "title"
 ```
-$ bundle exec rubocop spec/fixtures/dummy.haml
+
+```console
+$ bundle exec rubocop app/views/posts/index.html.haml
 Inspecting 1 file
 C
 
 Offenses:
 
-spec/fixtures/dummy.haml:1:13: C: [Correctable] Style/CharacterLiteral: Do not use the character literal - use string literal instead.
-%div(a="b #{?c}")
-            ^^
-spec/fixtures/dummy.haml:2:7: C: [Correctable] Style/HashSyntax: Use the new Ruby 1.9 hash syntax.
-%div{ :a => "b" }
-      ^^^^^
-spec/fixtures/dummy.haml:2:13: C: [Correctable] Style/StringLiterals: Prefer single-quoted strings when you don't need string interpolation or special symbols.
-%div{ :a => "b" }
-            ^^^
+app/views/posts/index.html.haml:2:31: C: [Correctable] Style/HashSyntax: Use the new Ruby 1.9 hash syntax.
+  = link_to post.title, post, :class => "title"
+                              ^^^^^^^^^
+app/views/posts/index.html.haml:2:41: C: [Correctable] Style/StringLiterals: Prefer single-quoted strings when you don't need string interpolation or special symbols.
+  = link_to post.title, post, :class => "title"
+                                        ^^^^^^^
 
-1 file inspected, 3 offenses detected, 3 offenses autocorrectable
+1 file inspected, 2 offenses detected, 2 offenses autocorrectable
+```
+
+Run `bundle exec rubocop -a app/views/posts/index.html.haml` to correct both offenses. The result is
+
+```haml
+- @posts.each do |post|
+  = link_to post.title, post, class: 'title'
 ```
 
 ## Related projects
 
-- https://github.com/r7kamura/rubocop-erb
-- https://github.com/r7kamura/rubocop-slim
+- [rubocop-erb](https://github.com/r7kamura/rubocop-erb)
+- [rubocop-slim](https://github.com/r7kamura/rubocop-slim)
