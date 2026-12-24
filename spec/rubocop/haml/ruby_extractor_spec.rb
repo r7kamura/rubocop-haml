@@ -117,6 +117,20 @@ RSpec.describe RuboCop::Haml::RubyExtractor do
       RUBY
     end
 
+    context 'with `if` in one line' do
+      let(:source) do
+        <<~HAML
+          - a = if b then c else d end
+          = a
+        HAML
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        a = if b then c else d end;
+        a;
+      RUBY
+    end
+
     context 'with nested `when`' do
       let(:source) do
         <<~HAML

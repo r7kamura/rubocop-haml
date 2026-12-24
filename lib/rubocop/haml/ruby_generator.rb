@@ -133,6 +133,12 @@ module RuboCop
         @template[[begin_ - 2, 0].max...begin_] == '#{'
       end
 
+      # @param [String, nil] code
+      # @return [Boolean]
+      def opens_block?(code)
+        code.to_s.match?(BLOCK_REGEXP) && !::Prism.parse_success?(code)
+      end
+
       # @return [Array, nil] Node of `- a` or `= a`.
       def script_in(node)
         node[4] if node[0..1] == %i[hamli position] && node[4].is_a?(::Array)
@@ -146,7 +152,7 @@ module RuboCop
         elsif node[0..1] == %i[hamli position]
           index = @chunks.length
           walk_position(node)
-          insert_end(index) if script_in(node)&.at(3)&.match?(BLOCK_REGEXP)
+          insert_end(index) if opens_block?(script_in(node)&.at(3))
         elsif node[0..1] == %i[hamli ruby_attributes]
           walk_attributes(node[2])
         elsif node[0..2] == [:hamli, :filter, 'ruby']
@@ -181,7 +187,7 @@ module RuboCop
 
           index = block_index || @chunks.length
           walk_position(node)
-          block_index = script[3].match?(BLOCK_REGEXP) && (block_index || !branch) ? index : nil
+          block_index = opens_block?(script[3]) && (block_index || !branch) ? index : nil
         end
         insert_end(block_index) if block_index
       end
