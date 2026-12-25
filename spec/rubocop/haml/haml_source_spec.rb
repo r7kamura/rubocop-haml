@@ -284,6 +284,25 @@ RSpec.describe RuboCop::Haml::HamlSource do
     expect(autocorrect("- if a\r\n  = \"b\"\r\n")).to eq("- if a\n  = 'b'\n")
   end
 
+  it 'reports variables embedded in multibyte texts with CRLF at their positions' do
+    template = "%p 日本🍣\r\n%p 値 \#$foo と \#{\"b\"}\r\n"
+    expect(inspect_template(template)).to eq(['2:7 Style/GlobalVars', '2:16 Style/StringLiterals'])
+  end
+
+  it 'autocorrects variables embedded in texts only when they remain embedded' do
+    expect(
+      autocorrect(<<~'HAML')
+        - "a" =~ /(a)/
+        %p 値 #$0 と #$1
+        %p #{$1}
+      HAML
+    ).to eq(<<~'HAML')
+      - 'a' =~ /(a)/
+      %p 値 #$PROGRAM_NAME と #$1
+      %p #{Regexp.last_match(1)}
+    HAML
+  end
+
   it 'does not apply corrections which break the template' do
     template = <<~HAML
       - if !a.nil?

@@ -314,6 +314,30 @@ RSpec.describe RuboCop::Haml::RubyExtractor do
       RUBY
     end
 
+    context 'with instance and global variables embedded in texts' do
+      let(:source) do
+        <<~'HAML'
+          あ #@a と #{b}#$c
+          %p{ d: e }#@f
+          / #@g
+          :javascript
+            "#@h"
+          \#@i
+          あ \#@j
+        HAML
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+         @a;    b; $c;
+        { d: e };@f;
+         @g;
+
+          @h;
+        @i;
+
+      RUBY
+    end
+
     context 'with attributes by method call' do
       let(:source) do
         <<~HAML
