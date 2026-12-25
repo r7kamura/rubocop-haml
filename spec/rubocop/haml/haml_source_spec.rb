@@ -284,6 +284,14 @@ RSpec.describe RuboCop::Haml::HamlSource do
     expect(autocorrect("- if a\r\n  = \"b\"\r\n")).to eq("- if a\n  = 'b'\n")
   end
 
+  it 'inspects and autocorrects the first line after a byte order mark' do
+    template = "\uFEFF%p{ class: \"猫\" }= foo(\"b\")\r\n%p= \"c\"\r\n"
+    expect(inspect_template(template)).to eq(
+      ['1:13 Style/StringLiterals', '1:24 Style/StringLiterals', '2:5 Style/StringLiterals']
+    )
+    expect(autocorrect(template)).to eq("\uFEFF%p{ class: '猫' }= foo('b')\n%p= 'c'\n")
+  end
+
   it 'reports variables embedded in multibyte texts with CRLF at their positions' do
     template = "%p 日本🍣\r\n%p 値 \#$foo と \#{\"b\"}\r\n"
     expect(inspect_template(template)).to eq(['2:7 Style/GlobalVars', '2:16 Style/StringLiterals'])
