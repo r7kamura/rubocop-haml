@@ -60,6 +60,31 @@ RSpec.describe RuboCop::Haml::RubyExtractor do
       RUBY
     end
 
+    context 'with a semicolon after block parameters' do
+      let(:source) do
+        <<~HAML
+          = helper do |i|;
+            = i
+        HAML
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        helper do |i|;;
+          i; end
+      RUBY
+
+      it 'maps the body to the template and prevents corrections to the inserted end' do
+        ruby = subject.first[:processed_source]
+        body = ruby.template_range(ruby.ast.body.source_range, processed_source.buffer)
+        expect(body.source).to eq('i')
+        expect([body.line, body.column]).to eq([2, 4])
+
+        corrector = RuboCop::Cop::Corrector.new(ruby.buffer)
+        corrector.remove(ruby.ast.loc.end)
+        expect(ruby).not_to be_correctable(corrector)
+      end
+    end
+
     context 'with sibling branches inside a tag and a helper block' do
       let(:source) do
         <<~HAML
@@ -301,6 +326,54 @@ RSpec.describe RuboCop::Haml::RubyExtractor do
       RUBY
     end
 
+    context 'with a conditional after a semicolon' do
+      let(:source) do
+        "- x = (b); if a\n  = c\n"
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        x = (b); if a;
+          c; end
+      RUBY
+    end
+
+    context 'with arguments following a pipe after a method name' do
+      let(:source) do
+        "= foo |\n  a, |\n  b |\n"
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        foo \\
+        a,
+        b  ;
+      RUBY
+    end
+
+    context 'with a continued method call in attributes' do
+      let(:source) do
+        "%p{attrs( |\n  a: 1) } |\n"
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+         attrs(
+        a: 1);
+      RUBY
+    end
+
+    context 'with a heredoc at the end of a Ruby filter' do
+      let(:source) do
+        ":ruby\n  x = <<-TEXT\n    body\n  TEXT\n= x\n"
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+
+        x = <<-TEXT
+          body
+        TEXT
+        x;
+      RUBY
+    end
+
     context 'with pipe multi-line' do
       let(:source) do
         <<~HAML
@@ -314,6 +387,20 @@ RSpec.describe RuboCop::Haml::RubyExtractor do
         foo +
         bar  ;
         baz;
+      RUBY
+    end
+
+    context 'with a pipe followed by comma continuation' do
+      let(:source) do
+        <<~HAML
+          = [1, |
+            2]
+        HAML
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        [1,
+        2];
       RUBY
     end
 

@@ -8,9 +8,9 @@ module RuboCop
   module Haml
     class RubyGenerator
       BLOCK_REGEXP = /
-        (?:\A|=\s*)(?:begin|case|if|unless)\b |
+        (?:\A|[=;]\s*)(?:begin|case|if|unless)\b |
         \A(?:else|elsif|ensure|for|in|rescue|until|when|while)\b |
-        \bdo\s*(?:\|[^|]*\|)?\s*(?:\#.*)?\z
+        \bdo\s*(?:\|[^|]*\|)?\s*(?:;\s*)?(?:\#.*)?\z
       /x
       DIRECTIVE_REGEXP = /\A\s*rubocop:/
       PIPE_REGEXP = /(?<=[ \t])\|(?=[ \t]*$)/
@@ -35,6 +35,8 @@ module RuboCop
         @directives = []
         @insertions = []
         @pipes = []
+        @line_continuations = []
+        @heredoc_ends = []
         @unsafe_comments = []
         result = ::Hamli.parse(template)
         raise ::Hamli::TemplateError, result.errors.first unless result.success?
@@ -57,6 +59,13 @@ module RuboCop
       )
         prefix = 'a('
         code = "#{prefix}#{@template[(begin_ + 1)...(end_ - 1)]}\n)"
+        if code.match?(PIPE_REGEXP) && !::Prism.parse_success?(code)
+          joined = code.gsub(PIPE_REGEXP, ' ')
+          if ::Prism.parse_success?(joined)
+            add_pipes(begin_, end_)
+            code = joined
+          end
+        end
         call = ::Prism.parse(code).value.statements.body.first
         return unless call.is_a?(::Prism::CallNode) && call.arguments
 
@@ -83,6 +92,7 @@ module RuboCop
         result = @template.gsub(/[^\n]/, ' ')
         @chunks.each { |begin_, end_| result[begin_...end_] = @template[begin_...end_] }
         @pipes.each { |position| result[position] = ' ' }
+        @line_continuations.each { |position| result[position] = '\\' }
         @directives.each { |begin_, text| result[begin_, text.length + 1] = "##{text}" }
         result
       end
@@ -121,15 +131,19 @@ module RuboCop
         ::Prism.parse_success?("def a\n#{code}\nend")
       end
 
+      def line_ending_required?(begin_, end_)
+        @heredoc_ends.include?(end_) || ends_with_comment?(begin_, end_)
+      end
+
       def insert_end(index)
         chunk = @chunks.drop(index).max_by(&:last)
-        @insertions << [chunk.last, ends_with_comment?(*chunk) ? "\nend" : '; end']
+        @insertions << [chunk.last, line_ending_required?(*chunk) ? "\nend" : '; end']
       end
 
       def insert_separators(ruby)
         inserted = @insertions.to_h
         @chunks.each do |begin_, end_|
-          next if inserted.key?(end_) || ends_with_comment?(begin_, end_)
+          next if inserted.key?(end_) || line_ending_required?(begin_, end_)
 
           if ruby[end_] == ' '
             ruby[end_] = ';'
@@ -219,16 +233,35 @@ module RuboCop
         @template[begin_...end_].scan(/,[ \t]*\n/) do
           @continuation_commas << (begin_ + ::Regexp.last_match.begin(0))
         end
-        return unless @template[end_ - 1] == '|'
-
         count = node.slice.count('|') - node.ruby_source.count('|')
-        add_pipes(begin_, end_, count:) if count.positive?
+        return unless count.positive?
+
+        add_pipes(begin_, end_, count:)
+        protect_continuation_comma(begin_, end_)
+        if (match = @template[begin_...end_].match(/\A[\w.]+[ \t]+\|[ \t]*\n/))
+          @line_continuations << (begin_ + match.end(0) - 2)
+        end
+      end
+
+      def protect_continuation_comma(begin_, end_)
+        return if @template[end_ - 1] == '|'
+
+        match = @template[begin_...@pipes.last].match(/,[ \t]+\z/)
+        @continuation_commas << (begin_ + match.begin(0)) if match
       end
 
       def walk_ruby_filter(node)
         begin_, end_ = bounds(node.location)
         newline = @template.index("\n", begin_)
-        @chunks << [newline + 1, end_] if newline && newline < end_
+        return unless newline && newline < end_
+
+        @chunks << [newline + 1, end_]
+        code = @template[(newline + 1)...end_]
+        return unless code.include?('<<')
+
+        @heredoc_ends << end_ if ::Prism.lex(code).value.any? do |token,|
+          token.type == :HEREDOC_END && token.location.end_offset == code.bytesize
+        end
       end
     end
   end

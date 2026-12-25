@@ -50,6 +50,18 @@ RSpec.describe RuboCop::Haml::HamlSource do
     output.scan(%r{haml:(\d+:\d+): \w: (?:\[[\w ]+\] )?([\w/]+):}).map { |values| values.join(' ') }
   end
 
+  it 'preserves the comma that continues a script after its final pipe' do
+    template = <<~HAML
+      = helper({ |
+        a: 1, |
+        b: 2, |
+      })
+    HAML
+
+    expect(inspect_template(template, '--only', 'Style/TrailingCommaInHashLiteral')).to be_empty
+    expect(autocorrect(template, '--only', 'Style/TrailingCommaInHashLiteral')).to eq(template)
+  end
+
   it 'preserves trailing commas that continue Haml scripts' do
     template = <<~HAML
       = helper({ a: 1,
