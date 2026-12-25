@@ -165,6 +165,64 @@ RSpec.describe RuboCop::Haml::RubyExtractor do
       RUBY
     end
 
+    context 'with an attribute assignment and a comment before else' do
+      let(:source) do
+        <<~HAML
+          - x.y = if a
+            = b
+          -# note
+          - else
+            = c
+          = d
+        HAML
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        x.y = if a;
+          b;
+
+        else;
+          c; end
+        d;
+      RUBY
+    end
+
+    context 'with an indexed assignment inside another condition' do
+      let(:source) do
+        <<~HAML
+          - if a
+            - x[0] = if b
+              = c # tail
+          = d
+        HAML
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        if a;
+          x[0] = if b;
+            c # tail
+      end
+      end
+        d;
+      RUBY
+    end
+
+    context 'with complete indexed assignments' do
+      let(:source) do
+        <<~HAML
+          - x[0] = b if a
+          - x[1] = if a then b else c end
+          - x[2] = b # x[3] = if a
+        HAML
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        x[0] = b if a;
+        x[1] = if a then b else c end;
+        x[2] = b # x[3] = if a
+      RUBY
+    end
+
     context 'with `if` in one line' do
       let(:source) do
         <<~HAML

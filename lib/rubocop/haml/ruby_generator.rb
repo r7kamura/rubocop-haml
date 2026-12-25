@@ -8,7 +8,7 @@ module RuboCop
   module Haml
     class RubyGenerator
       BLOCK_REGEXP = /
-        \A(?:[\w@,\s]+(?:&&|\|\|)?=\s*)?(?:begin|case|if|unless)\b |
+        (?:\A|=\s*)(?:begin|case|if|unless)\b |
         \A(?:else|elsif|ensure|for|in|rescue|until|when|while)\b |
         \bdo\s*(?:\|[^|]*\|)?\s*(?:\#.*)?\z
       /x
