@@ -50,6 +50,28 @@ RSpec.describe RuboCop::Haml::HamlSource do
     output.scan(%r{haml:(\d+:\d+): \w: (?:\[[\w ]+\] )?([\w/]+):}).map { |values| values.join(' ') }
   end
 
+  it 'preserves trailing commas that continue Haml scripts' do
+    template = <<~HAML
+      = helper({ a: 1,
+        b: 2,
+        })
+      - options = { data: { a: 1,
+        b: 2,
+        } }
+      = helper({ a: 1, })
+      %p{ a: 1,
+          c: 3,
+      }
+    HAML
+
+    expect(inspect_template(template, '--only', 'Style/TrailingCommaInHashLiteral')).to eq(
+      ['7:16 Style/TrailingCommaInHashLiteral', '9:9 Style/TrailingCommaInHashLiteral']
+    )
+    expect(autocorrect(template, '--only', 'Style/TrailingCommaInHashLiteral')).to eq(
+      template.sub('1, })', '1 })').sub('c: 3,', 'c: 3')
+    )
+  end
+
   it 'reports offenses at their positions in the template' do
     expect(
       inspect_template(<<~HAML)

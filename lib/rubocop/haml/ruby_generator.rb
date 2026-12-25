@@ -32,6 +32,7 @@ module RuboCop
       def initialize(template)
         @template = template
         @chunks = []
+        @continuation_commas = []
         @directives = []
         @insertions = []
         @pipes = []
@@ -43,6 +44,10 @@ module RuboCop
         @chunks = @chunks.uniq.sort
         @structure = @insertions.map { |_, text| text[/\w+/] } + @unsafe_comments
         @code, @source_map = generate
+      end
+
+      def continuation_comma?(position)
+        @continuation_commas.include?(position)
       end
 
       private
@@ -212,6 +217,9 @@ module RuboCop
         @unsafe_comments << '#' if node.is_a?(::Hamli::InterpolationNode) && ends_with_comment?(begin_, end_)
         return unless script?(node)
 
+        @template[begin_...end_].scan(/,[ \t]*\n/) do
+          @continuation_commas << (begin_ + ::Regexp.last_match.begin(0))
+        end
         return unless @template[end_ - 1] == '|'
 
         count = node.slice.count('|') - node.ruby_source.count('|')
