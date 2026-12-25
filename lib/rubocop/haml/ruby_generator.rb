@@ -12,7 +12,6 @@ module RuboCop
         \A(?:else|elsif|ensure|for|in|rescue|until|when|while)\b |
         \bdo\s*(?:\|[^|]*\|)?\s*(?:\#.*)?\z
       /x
-      BRANCH_REGEXP = /\A(?:else|elsif|ensure|in|rescue|when)\b/
       DIRECTIVE_REGEXP = /\A\s*rubocop:/
       PIPE_REGEXP = /(?<=[ \t])\|(?=[ \t]*$)/
 
@@ -195,7 +194,7 @@ module RuboCop
         parent.each_child do |node|
           next walk_comment(node) if node.is_a?(::Hamli::HamlCommentNode)
 
-          branch = node.is_a?(::Hamli::ControlNode) && node.ruby_source.match?(BRANCH_REGEXP)
+          branch = node.is_a?(::Hamli::ControlNode) && node.continuation?
           if block_index && !branch
             insert_end(block_index)
             block_index = nil
