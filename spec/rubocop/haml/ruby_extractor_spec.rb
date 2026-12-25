@@ -211,6 +211,56 @@ RSpec.describe RuboCop::Haml::RubyExtractor do
       RUBY
     end
 
+    context 'with a pipe continuation inside interpolation' do
+      let(:source) do
+        <<~'HAML'
+          = "a"
+          %p #{["b", |
+            "c"]} |
+        HAML
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        "a";
+           ["b",
+        "c"];
+      RUBY
+    end
+
+    context 'with a pipe continuation after block parameters' do
+      let(:source) do
+        <<~HAML
+          = "a"
+          = [1, |
+            2].map do |x| |
+            = x
+        HAML
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        "a";
+        [1,
+        2].map do |x|  ;
+          x; end
+      RUBY
+    end
+
+    context 'with Ruby pipes in a continued expression' do
+      let(:source) do
+        <<~HAML
+          = [a | b, |
+            c || d].map do |x |
+            = x
+        HAML
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+        [a | b,
+        c || d].map do |x |;
+          x; end
+      RUBY
+    end
+
     context 'with `:ruby` filter' do
       let(:source) do
         <<~HAML

@@ -65,9 +65,13 @@ module RuboCop
 
       def add_pipes(
         begin_,
-        end_
+        end_,
+        count: nil
       )
-        @template[begin_...end_].scan(PIPE_REGEXP) { @pipes << (begin_ + ::Regexp.last_match.begin(0)) }
+        @template[begin_...end_].scan(PIPE_REGEXP) do
+          @pipes << (begin_ + ::Regexp.last_match.begin(0))
+          break if count && (count -= 1).zero?
+        end
       end
 
       # @return [String]
@@ -152,6 +156,9 @@ module RuboCop
           walk_attributes(node)
         when ::Hamli::FilterNode
           node.name == 'ruby' ? walk_ruby_filter(node) : node.each_child { |child| walk(child) }
+        when ::Hamli::InterpolatedTextNode
+          add_pipes(*bounds(node.location)) if node.multiline
+          walk_multi(node.body)
         when ::Hamli::ObjectReferenceNode
           @chunks << bounds(node.location)
         when ::Hamli::RubyExpressionNode
@@ -207,12 +214,15 @@ module RuboCop
       def walk_position(node)
         begin_, end_ = bounds(node.content_location)
         end_ -= 1 while end_ > begin_ && @template[end_ - 1].match?(/\s/)
-        if node.is_a?(::Hamli::ScriptNode) && @template[end_ - 1] == '|' && !node.ruby_source.end_with?('|')
-          add_pipes(begin_, end_)
-        end
         @chunks << [begin_, end_]
         @unsafe_comments << '#' if interpolation?(begin_) && ends_with_comment?(begin_, end_)
-        walk_multi(node.body) if node.is_a?(::Hamli::ScriptNode)
+        return unless node.is_a?(::Hamli::ScriptNode)
+
+        if @template[end_ - 1] == '|'
+          count = node.slice.count('|') - node.ruby_source.count('|')
+          add_pipes(begin_, end_, count:) if count.positive?
+        end
+        walk_multi(node.body)
       end
 
       def walk_ruby_filter(node)
