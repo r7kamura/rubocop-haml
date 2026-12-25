@@ -10,7 +10,7 @@ module RuboCop
       # @param [RuboCop::ProcessedSource] processed_source
       def initialize(processed_source)
         @template = processed_source.raw_source.gsub("\r\n", "\n")
-        @generator = RubyGenerator.new(@template, processed_source.path)
+        @generator = RubyGenerator.new(@template)
         super(
           @generator.code,
           processed_source.ruby_version,
@@ -28,6 +28,10 @@ module RuboCop
         !correction.nil? && safe?(correction.as_replacements)
       end
 
+      def inserted?(range)
+        !range.empty? && template_range(range, template_buffer).empty?
+      end
+
       # @param [Array<Array(Parser::Source::Range, #to_s)>] replacements
       # @return [Boolean]
       def safe?(replacements)
@@ -36,11 +40,11 @@ module RuboCop
 
         template = @template.dup
         replacements.reverse_each { |range, text| template[range.begin_pos...range.end_pos] = text.to_s }
-        generator = RubyGenerator.new(template, path)
+        generator = RubyGenerator.new(template)
         generator.chunks == chunks &&
           generator.structure == @generator.structure &&
           valid_ruby?(generator.code)
-      rescue ::Hamli::Errors::BaseError
+      rescue ::Hamli::TemplateError
         false
       end
 

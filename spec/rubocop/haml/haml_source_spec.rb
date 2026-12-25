@@ -68,6 +68,49 @@ RSpec.describe RuboCop::Haml::HamlSource do
     )
   end
 
+  it 'closes conditional assignments across Haml comments' do
+    expect(
+      inspect_template(<<~HAML)
+        - @first ||= if ready
+          = "yes"
+        -# fallback
+        - else
+          no
+        - @second &&= if ready
+          = "again"
+      HAML
+    ).to eq(
+      [
+        '2:5 Style/StringLiterals',
+        '7:5 Style/StringLiterals'
+      ]
+    )
+  end
+
+  it 'reports a misaligned end only when it appears in the template' do
+    expect(
+      inspect_template(<<~HAML)
+        - begin
+          - raise
+        - rescue
+          yes
+        - ensure
+          done
+        :ruby
+          begin
+            foo
+          ensure
+            bar
+            end
+      HAML
+    ).to eq(
+      [
+        '3:3 Style/RescueStandardError',
+        '12:5 Layout/BeginEndAlignment'
+      ]
+    )
+  end
+
   it 'reports offenses about the relation of codes' do
     expect(
       inspect_template(<<~HAML)

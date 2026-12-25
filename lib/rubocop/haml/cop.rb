@@ -5,6 +5,13 @@ require 'rubocop'
 module RuboCop
   module Haml
     module Cop
+      def add_offense(node_or_range, ...)
+        return if processed_source.is_a?(HamlSource) && processed_source.valid_syntax? &&
+                  processed_source.inserted?(range_from_node_or_range(node_or_range))
+
+        super
+      end
+
       private
 
       def attempt_correction(

@@ -26,7 +26,7 @@ module RuboCop
         # @return [RuboCop::ProcessedSource]
         def haml_source(processed_source)
           HamlSource.new(processed_source)
-        rescue ::Hamli::Errors::HamlSyntaxError => e
+        rescue ::Hamli::TemplateError => e
           InvalidHamlSource.new(processed_source, e)
         end
       end
