@@ -39,7 +39,7 @@ module RuboCop
         result = ::Hamli.parse(template)
         raise ::Hamli::TemplateError, result.errors.first unless result.success?
 
-        walk_multi(result.document.body)
+        walk_children(result.document)
         @chunks = @chunks.uniq.sort
         @structure = @insertions.map { |_, text| text[/\w+/] } + @unsafe_comments
         @code, @source_map = generate
@@ -135,11 +135,6 @@ module RuboCop
         end
       end
 
-      # @return [Boolean]
-      def interpolation?(begin_)
-        @template[[begin_ - 2, 0].max...begin_] == '#{'
-      end
-
       # @param [String, nil] code
       # @return [Boolean]
       def opens_block?(code)
@@ -150,27 +145,25 @@ module RuboCop
         [location.start_character_offset, location.end_character_offset]
       end
 
+      def script?(node)
+        node.is_a?(::Hamli::ControlNode) || node.is_a?(::Hamli::OutputNode)
+      end
+
       def walk(node)
         case node
         when ::Hamli::HashAttributesNode
           walk_attributes(node)
         when ::Hamli::FilterNode
-          node.name == 'ruby' ? walk_ruby_filter(node) : node.each_child { |child| walk(child) }
+          node.name == 'ruby' ? walk_ruby_filter(node) : walk_children(node)
         when ::Hamli::InterpolatedTextNode
           add_pipes(*bounds(node.location)) if node.multiline
-          walk_multi(node.body)
+          walk_children(node)
         when ::Hamli::ObjectReferenceNode
           @chunks << bounds(node.location)
-        when ::Hamli::RubyExpressionNode
+        when ::Hamli::InterpolationNode, ::Hamli::RubyExpressionNode
           walk_position(node)
-        when ::Hamli::TagNode
-          node.attributes.each { |attribute| walk(attribute) }
-          walk_multi(node.body)
-        when ::Hamli::ContainerNode
-          walk(node.content) if node.is_a?(::Hamli::HtmlCommentNode) && node.content
-          walk_multi(node.body)
         else
-          node.each_child { |child| walk(child) }
+          walk_children(node)
         end
       end
 
@@ -192,9 +185,9 @@ module RuboCop
         @directives << [node.location.start_character_offset + 1, text] if text.match?(DIRECTIVE_REGEXP)
       end
 
-      def walk_multi(nodes)
+      def walk_children(parent)
         block_index = nil
-        nodes.each do |node|
+        parent.each_child do |node|
           next walk_comment(node) if node.is_a?(::Hamli::HamlCommentNode)
 
           branch = node.is_a?(::Hamli::ControlNode) && node.ruby_source.match?(BRANCH_REGEXP)
@@ -202,10 +195,11 @@ module RuboCop
             insert_end(block_index)
             block_index = nil
           end
-          next walk(node) unless node.is_a?(::Hamli::ScriptNode)
+          next walk(node) unless script?(node)
 
           index = block_index || @chunks.length
           walk_position(node)
+          walk_children(node)
           block_index = opens_block?(node.ruby_source) && (block_index || !branch) ? index : nil
         end
         insert_end(block_index) if block_index
@@ -215,14 +209,13 @@ module RuboCop
         begin_, end_ = bounds(node.content_location)
         end_ -= 1 while end_ > begin_ && @template[end_ - 1].match?(/\s/)
         @chunks << [begin_, end_]
-        @unsafe_comments << '#' if interpolation?(begin_) && ends_with_comment?(begin_, end_)
-        return unless node.is_a?(::Hamli::ScriptNode)
+        @unsafe_comments << '#' if node.is_a?(::Hamli::InterpolationNode) && ends_with_comment?(begin_, end_)
+        return unless script?(node)
 
-        if @template[end_ - 1] == '|'
-          count = node.slice.count('|') - node.ruby_source.count('|')
-          add_pipes(begin_, end_, count:) if count.positive?
-        end
-        walk_multi(node.body)
+        return unless @template[end_ - 1] == '|'
+
+        count = node.slice.count('|') - node.ruby_source.count('|')
+        add_pipes(begin_, end_, count:) if count.positive?
       end
 
       def walk_ruby_filter(node)

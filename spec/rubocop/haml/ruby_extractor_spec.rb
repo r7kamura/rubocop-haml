@@ -60,6 +60,54 @@ RSpec.describe RuboCop::Haml::RubyExtractor do
       RUBY
     end
 
+    context 'with sibling branches inside a tag and a helper block' do
+      let(:source) do
+        <<~HAML
+          %p(title=title)
+            = link_to url do
+              - if visible
+                = label
+              -# hidden
+              - else
+                = fallback
+          = after
+        HAML
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+               title;
+          link_to url do;
+            if visible;
+              label;
+
+            else;
+              fallback; end; end
+        after;
+      RUBY
+    end
+
+    context 'with interpolation in an HTML comment after CRLF' do
+      let(:source) do
+        "%p 日本語\r\n/ 日本語 \#{name}\r\n"
+      end
+
+      it_behaves_like 'generates', <<-RUBY
+
+              name;
+      RUBY
+    end
+
+    context 'with invalid indentation after Japanese text and CRLF' do
+      let(:source) do
+        "%div\r\n    %p 日本語\r\n  = b\r\n"
+      end
+
+      it 'reports the character range in the normalized template' do
+        location = subject.first[:processed_source].diagnostics.first.location
+        expect(source.gsub("\r\n", "\n")[location.begin_pos...location.end_pos]).to eq('=')
+      end
+    end
+
     context 'with block' do
       let(:source) do
         <<~HAML

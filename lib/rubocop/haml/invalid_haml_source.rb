@@ -33,7 +33,7 @@ module RuboCop
 
       # @return [Parser::Source::Range]
       def error_range(error)
-        begin_pos = buffer.line_range(error.line).begin_pos + error.location.start_character_column
+        begin_pos = error.location.start_character_offset
         ::Parser::Source::Range.new(buffer, begin_pos, [begin_pos + 1, buffer.source.length].min)
       end
     end
