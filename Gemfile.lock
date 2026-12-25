@@ -1,3 +1,11 @@
+GIT
+  remote: https://github.com/r7kamura/hamli.git
+  revision: dbda7bf2c87813382b9899613d8d81950dafc67b
+  branch: experimental-parser
+  specs:
+    hamli (0.8.0)
+      prism (>= 1.1.0)
+
 PATH
   remote: .
   specs:
@@ -11,8 +19,6 @@ GEM
   specs:
     ast (2.4.2)
     diff-lcs (1.6.0)
-    hamli (0.8.0)
-      temple
     json (2.10.1)
     language_server-protocol (3.17.0.4)
     lint_roller (1.1.0)
@@ -20,6 +26,7 @@ GEM
     parser (3.3.7.1)
       ast (~> 2.4.1)
       racc
+    prism (2.3.0-x86_64-linux-gnu)
     racc (1.8.1)
     rainbow (3.1.1)
     rake (13.2.1)
@@ -57,7 +64,6 @@ GEM
       lint_roller (~> 1.1)
       rubocop (~> 1.72, >= 1.72.1)
     ruby-progressbar (1.13.0)
-    temple (0.10.7)
     unicode-display_width (3.1.4)
       unicode-emoji (~> 4.0, >= 4.0.4)
     unicode-emoji (4.3.0)
@@ -66,6 +72,7 @@ PLATFORMS
   x86_64-linux
 
 DEPENDENCIES
+  hamli!
   rake
   rspec
   rubocop-haml!

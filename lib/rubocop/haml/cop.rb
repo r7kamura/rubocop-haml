@@ -5,6 +5,16 @@ require 'rubocop'
 module RuboCop
   module Haml
     module Cop
+      def add_offense(node_or_range, ...)
+        if processed_source.is_a?(HamlSource) && processed_source.valid_syntax?
+          range = range_from_node_or_range(node_or_range)
+          return if processed_source.inserted?(range)
+          return if cop_name == 'Style/TrailingCommaInHashLiteral' && processed_source.continuation_comma?(range)
+        end
+
+        super
+      end
+
       private
 
       def attempt_correction(

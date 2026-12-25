@@ -323,10 +323,6 @@ Style/TrailingCommaInArrayLiteral:
   Exclude:
     - '**/*.haml'
 
-Style/TrailingCommaInHashLiteral:
-  Exclude:
-    - '**/*.haml'
-
 Style/WhileUntilDo:
   Exclude:
     - '**/*.haml'
