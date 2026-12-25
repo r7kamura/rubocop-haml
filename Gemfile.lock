@@ -1,6 +1,6 @@
 GIT
   remote: https://github.com/r7kamura/hamli.git
-  revision: ee2b49c7eeebff657b0bdbe6576f0fb1c5e86835
+  revision: f2d4acd1a053127321bcb8d342647ff55016bde8
   branch: experimental-parser
   specs:
     hamli (0.8.0)

@@ -303,6 +303,27 @@ RSpec.describe RuboCop::Haml::HamlSource do
     HAML
   end
 
+  it 'inspects interpolations in pipe-continued HTML comments' do
+    template = "/ first \#{foo(\"a\")} |\n  second \#{bar(\"b\")} |\n%p hi\n"
+    expect(inspect_template(template, '--only', 'Style/StringLiterals')).to eq(
+      ['1:15 Style/StringLiterals', '2:16 Style/StringLiterals']
+    )
+    expect(autocorrect(template, '--only', 'Style/StringLiterals')).to eq(
+      "/ first \#{foo('a')} |\n  second \#{bar('b')} |\n%p hi\n"
+    )
+  end
+
+  it 'inspects templates with blank lines of mixed indentation' do
+    template = "%div\n  %p a\n \t\n  %p= foo(\"b\")\n"
+    expect(inspect_template(template, '--only', 'Style/StringLiterals')).to eq(['4:11 Style/StringLiterals'])
+    expect(autocorrect(template, '--only', 'Style/StringLiterals')).to eq("%div\n  %p a\n \t\n  %p= foo('b')\n")
+  end
+
+  it 'reports an orphan else and a missing shorthand ID as syntax errors' do
+    expect(inspect_template("- else\n  %p hi\n")).to eq(['1:3 Lint/Syntax'])
+    expect(inspect_template("#\n%p hi\n")).to eq(['1:1 Lint/Syntax'])
+  end
+
   it 'does not apply corrections which break the template' do
     template = <<~HAML
       - if !a.nil?
