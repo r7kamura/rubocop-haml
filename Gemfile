@@ -5,7 +5,6 @@ source 'https://rubygems.org'
 # Specify your gem's dependencies in rubocop-haml.gemspec
 gemspec
 
-gem 'hamli', github: 'r7kamura/hamli', branch: 'v1'
 gem 'rake'
 gem 'rspec'
 gem 'rubocop-rake'
