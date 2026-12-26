@@ -1,9 +1,10 @@
 GIT
   remote: https://github.com/r7kamura/hamli.git
-  revision: dbda7bf2c87813382b9899613d8d81950dafc67b
-  branch: experimental-parser
+  revision: 062a6f432ab977d9e12fd9522d3c83b7d85f2752
+  branch: v1
   specs:
     hamli (0.8.0)
+      erb (>= 4.0)
       prism (>= 1.1.0)
 
 PATH
@@ -19,6 +20,7 @@ GEM
   specs:
     ast (2.4.2)
     diff-lcs (1.6.0)
+    erb (6.1.0)
     json (2.10.1)
     language_server-protocol (3.17.0.4)
     lint_roller (1.1.0)
