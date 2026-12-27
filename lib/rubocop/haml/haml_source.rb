@@ -28,10 +28,6 @@ module RuboCop
         !correction.nil? && safe?(correction.as_replacements)
       end
 
-      def continuation_comma?(range)
-        range.source == ',' && @generator.continuation_comma?(@generator.source_map.template_position(range.begin_pos))
-      end
-
       def inserted?(range)
         !range.empty? && template_range(range, template_buffer).empty?
       end

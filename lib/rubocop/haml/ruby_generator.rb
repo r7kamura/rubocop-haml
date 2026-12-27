@@ -31,7 +31,6 @@ module RuboCop
       def initialize(template)
         @template = template
         @chunks = []
-        @continuation_commas = []
         @directives = []
         @insertions = []
         @pipes = []
@@ -45,10 +44,6 @@ module RuboCop
         @chunks = @chunks.uniq.sort
         @structure = @insertions.map { |_, text| text[/\w+/] } + @unsafe_comments
         @code, @source_map = generate
-      end
-
-      def continuation_comma?(position)
-        @continuation_commas.include?(position)
       end
 
       private
@@ -230,24 +225,13 @@ module RuboCop
         @unsafe_comments << '#' if node.is_a?(::Hamli::InterpolationNode) && ends_with_comment?(begin_, end_)
         return unless script?(node)
 
-        @template[begin_...end_].scan(/,[ \t]*\n/) do
-          @continuation_commas << (begin_ + ::Regexp.last_match.begin(0))
-        end
         count = node.slice.count('|') - node.ruby_source.count('|')
         return unless count.positive?
 
         add_pipes(begin_, end_, count:)
-        protect_continuation_comma(begin_, end_)
         if (match = @template[begin_...end_].match(/\A[\w.]+[ \t]+\|[ \t]*\n/))
           @line_continuations << (begin_ + match.end(0) - 2)
         end
-      end
-
-      def protect_continuation_comma(begin_, end_)
-        return if @template[end_ - 1] == '|'
-
-        match = @template[begin_...@pipes.last].match(/,[ \t]+\z/)
-        @continuation_commas << (begin_ + match.begin(0)) if match
       end
 
       def walk_ruby_filter(node)
