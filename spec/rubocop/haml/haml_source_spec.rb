@@ -68,6 +68,49 @@ RSpec.describe RuboCop::Haml::HamlSource do
     )
   end
 
+  it 'closes conditional assignments across Haml comments' do
+    expect(
+      inspect_template(<<~HAML)
+        - @first ||= if ready
+          = "yes"
+        -# fallback
+        - else
+          no
+        - @second &&= if ready
+          = "again"
+      HAML
+    ).to eq(
+      [
+        '2:5 Style/StringLiterals',
+        '7:5 Style/StringLiterals'
+      ]
+    )
+  end
+
+  it 'reports a misaligned end only when it appears in the template' do
+    expect(
+      inspect_template(<<~HAML)
+        - begin
+          - raise
+        - rescue
+          yes
+        - ensure
+          done
+        :ruby
+          begin
+            foo
+          ensure
+            bar
+            end
+      HAML
+    ).to eq(
+      [
+        '3:3 Style/RescueStandardError',
+        '12:5 Layout/BeginEndAlignment'
+      ]
+    )
+  end
+
   it 'reports offenses about the relation of codes' do
     expect(
       inspect_template(<<~HAML)
@@ -205,6 +248,54 @@ RSpec.describe RuboCop::Haml::HamlSource do
 
   it 'autocorrects the template with CRLF' do
     expect(autocorrect("- if a\r\n  = \"b\"\r\n")).to eq("- if a\n  = 'b'\n")
+  end
+
+  it 'inspects and autocorrects the first line after a byte order mark' do
+    template = "\uFEFF%p{ class: \"猫\" }= foo(\"b\")\r\n%p= \"c\"\r\n"
+    expect(inspect_template(template)).to eq(
+      ['1:13 Style/StringLiterals', '1:24 Style/StringLiterals', '2:5 Style/StringLiterals']
+    )
+    expect(autocorrect(template)).to eq("\uFEFF%p{ class: '猫' }= foo('b')\n%p= 'c'\n")
+  end
+
+  it 'reports variables embedded in multibyte texts with CRLF at their positions' do
+    template = "%p 日本🍣\r\n%p 値 \#$foo と \#{\"b\"}\r\n"
+    expect(inspect_template(template)).to eq(['2:7 Style/GlobalVars', '2:16 Style/StringLiterals'])
+  end
+
+  it 'autocorrects variables embedded in texts only when they remain embedded' do
+    expect(
+      autocorrect(<<~'HAML')
+        - "a" =~ /(a)/
+        %p 値 #$0 と #$1
+        %p #{$1}
+      HAML
+    ).to eq(<<~'HAML')
+      - 'a' =~ /(a)/
+      %p 値 #$PROGRAM_NAME と #$1
+      %p #{Regexp.last_match(1)}
+    HAML
+  end
+
+  it 'inspects interpolations in pipe-continued HTML comments' do
+    template = "/ first \#{foo(\"a\")} |\n  second \#{bar(\"b\")} |\n%p hi\n"
+    expect(inspect_template(template, '--only', 'Style/StringLiterals')).to eq(
+      ['1:15 Style/StringLiterals', '2:16 Style/StringLiterals']
+    )
+    expect(autocorrect(template, '--only', 'Style/StringLiterals')).to eq(
+      "/ first \#{foo('a')} |\n  second \#{bar('b')} |\n%p hi\n"
+    )
+  end
+
+  it 'inspects templates with blank lines of mixed indentation' do
+    template = "%div\n  %p a\n \t\n  %p= foo(\"b\")\n"
+    expect(inspect_template(template, '--only', 'Style/StringLiterals')).to eq(['4:11 Style/StringLiterals'])
+    expect(autocorrect(template, '--only', 'Style/StringLiterals')).to eq("%div\n  %p a\n \t\n  %p= foo('b')\n")
+  end
+
+  it 'reports an orphan else and a missing shorthand ID as syntax errors' do
+    expect(inspect_template("- else\n  %p hi\n")).to eq(['1:3 Lint/Syntax'])
+    expect(inspect_template("#\n%p hi\n")).to eq(['1:1 Lint/Syntax'])
   end
 
   it 'does not apply corrections which break the template' do
