@@ -9,6 +9,7 @@ module RuboCop
         if processed_source.is_a?(HamlSource) && processed_source.valid_syntax?
           range = range_from_node_or_range(node_or_range)
           return if processed_source.inserted?(range)
+          return unless processed_source.reportable_range?(range)
         end
 
         super

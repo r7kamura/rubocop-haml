@@ -11,19 +11,11 @@ Layout/ArgumentAlignment:
   Exclude:
     - '**/*.haml'
 
-Layout/ArrayAlignment:
-  Exclude:
-    - '**/*.haml'
-
 Layout/BlockAlignment:
   Exclude:
     - '**/*.haml'
 
 Layout/CaseIndentation:
-  Exclude:
-    - '**/*.haml'
-
-Layout/ClosingParenthesisIndentation:
   Exclude:
     - '**/*.haml'
 
@@ -39,23 +31,11 @@ Layout/EmptyLineAfterGuardClause:
   Exclude:
     - '**/*.haml'
 
-Layout/EmptyLines:
-  Exclude:
-    - '**/*.haml'
-
 Layout/EmptyLinesAroundAttributeAccessor:
   Exclude:
     - '**/*.haml'
 
-Layout/EmptyLinesAroundBlockBody:
-  Exclude:
-    - '**/*.haml'
-
 Layout/EndAlignment:
-  Exclude:
-    - '**/*.haml'
-
-Layout/ExtraSpacing:
   Exclude:
     - '**/*.haml'
 
@@ -127,10 +107,6 @@ Layout/MultilineBlockLayout:
   Exclude:
     - '**/*.haml'
 
-Layout/MultilineHashBraceLayout:
-  Exclude:
-    - '**/*.haml'
-
 Layout/MultilineMethodCallBraceLayout:
   Exclude:
     - '**/*.haml'
@@ -159,15 +135,7 @@ Layout/SpaceAfterSemicolon:
   Exclude:
     - '**/*.haml'
 
-Layout/SpaceBeforeSemicolon:
-  Exclude:
-    - '**/*.haml'
-
 Layout/TrailingEmptyLines:
-  Exclude:
-    - '**/*.haml'
-
-Layout/TrailingWhitespace:
   Exclude:
     - '**/*.haml'
 
@@ -188,10 +156,6 @@ Lint/EmptyConditionalBody:
     - '**/*.haml'
 
 Lint/EmptyEnsure:
-  Exclude:
-    - '**/*.haml'
-
-Lint/EmptyFile:
   Exclude:
     - '**/*.haml'
 

@@ -32,6 +32,16 @@ module RuboCop
         !range.empty? && template_range(range, template_buffer).empty?
       end
 
+      # @param [Parser::Source::Range] range
+      # @return [Boolean]
+      def reportable_range?(range)
+        return true unless valid_syntax?
+        return true if @template.empty?
+        return true if overlaps_ruby?(range)
+
+        directive_range?(range)
+      end
+
       # @param [Array<Array(Parser::Source::Range, #to_s)>] replacements
       # @return [Boolean]
       def safe?(replacements)
@@ -88,6 +98,39 @@ module RuboCop
       end
 
       private
+
+      def directive_range?(range)
+        mapped = template_range(range, template_buffer)
+        @generator.directive_ranges.any? { |begin_pos, end_pos| overlap?(mapped, begin_pos, end_pos) }
+      end
+
+      def overlap?(
+        range,
+        begin_pos,
+        end_pos
+      )
+        if range.begin_pos == range.end_pos
+          begin_pos <= range.begin_pos && range.begin_pos <= end_pos
+        else
+          range.begin_pos < end_pos && begin_pos < range.end_pos
+        end
+      end
+
+      def overlaps_ruby?(range)
+        mapped = template_range(range, template_buffer)
+        ruby_ranges.any? { |begin_pos, end_pos| overlap?(mapped, begin_pos, end_pos) }
+      end
+
+      def ruby_ranges
+        @ruby_ranges ||= @generator.chunks.map do |begin_pos, end_pos|
+          [begin_pos, trailing_whitespace_end(end_pos)]
+        end
+      end
+
+      def trailing_whitespace_end(end_pos)
+        end_pos += 1 while end_pos < @template.length && @template[end_pos].match?(/[ \t]/)
+        end_pos
+      end
 
       # @return [Array<Array(Integer, Integer)>, nil] nil if any replacement is out of the chunks.
       def chunks_after(replacements)
